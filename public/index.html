@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descritor de Lotes</title>
+<style>
+  :root {
+    --bg: #f6f4f0; --card: #fff; --texto: #1f1d1a; --suave: #6b665e; --borda: #e2ddd4;
+    --primaria: #7a4b1f; --primaria-h: #5f3a17; --ok: #2f7a3e; --erro: #b3261e; --aviso: #fff4d6;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--texto); font-size: 15px; }
+  header { background: var(--card); border-bottom: 1px solid var(--borda); padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 19px; margin: 0; }
+  #status { color: var(--suave); font-size: 13px; }
+  header .acoes { margin-left: auto; display: flex; gap: 8px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 60px; }
+  .aviso { background: var(--aviso); border: 1px solid #ecd58f; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; line-height: 1.5; }
+  .aviso code { background: #fff; padding: 2px 6px; border-radius: 4px; }
+  button { font: inherit; border: 1px solid var(--borda); background: var(--card); color: var(--texto); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--suave); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primario { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+  button.primario:hover:not(:disabled) { background: var(--primaria-h); }
+  button.perigo { color: var(--erro); }
+  .painel { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  .painel h2 { font-size: 16px; margin: 0 0 12px; }
+  #zona { border: 2px dashed var(--borda); border-radius: 10px; padding: 26px; text-align: center; color: var(--suave); cursor: pointer; transition: .15s; }
+  #zona.sobre { border-color: var(--primaria); background: #faf3ea; }
+  #previas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #previas img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; border: 1px solid var(--borda); }
+  .linha { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+  .linha input[type=text] { flex: 1; min-width: 200px; font: inherit; padding: 8px 10px; border: 1px solid var(--borda); border-radius: 8px; }
+  .linha label { color: var(--suave); font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .barra { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .barra h2 { font-size: 16px; margin: 0 auto 0 0; }
+  .barra input { font: inherit; padding: 7px 10px; border: 1px solid var(--borda); border-radius: 8px; width: 220px; }
+  .lote { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 16px; margin-bottom: 12px; display: grid; grid-template-columns: 220px 1fr; gap: 16px; }
+  @media (max-width: 700px) { .lote { grid-template-columns: 1fr; } }
+  .fotos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; align-content: start; }
+  .fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; cursor: zoom-in; border: 1px solid var(--borda); }
+  .fotos img:first-child { grid-column: span 3; aspect-ratio: 4/3; }
+  .cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .cab strong { font-size: 15px; }
+  .selo { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #eee; color: var(--suave); }
+  .selo.feito { background: #e3f2e6; color: var(--ok); }
+  .selo.trab { background: #fbefd9; color: var(--primaria); }
+  .selo.erro { background: #fbe4e2; color: var(--erro); }
+  textarea { width: 100%; min-height: 110px; font: inherit; line-height: 1.5; padding: 10px; border: 1px solid var(--borda); border-radius: 8px; resize: vertical; }
+  textarea:focus, input:focus { outline: 2px solid #d9b98f; border-color: transparent; }
+  .botoes { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .botoes .salvo { color: var(--ok); font-size: 13px; align-self: center; }
+  .msgerro { color: var(--erro); font-size: 13px; margin-top: 6px; }
+  .vazio { text-align: center; color: var(--suave); padding: 40px; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 10; cursor: zoom-out; }
+  #zoom img { max-width: 94vw; max-height: 94vh; border-radius: 6px; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 8px; display: none; z-index: 11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Descritor de Lotes</h1>
+  <span id="status">carregando…</span>
+  <div class="acoes">
+    <button id="btnTodos" class="primario">Descrever pendentes</button>
+    <button id="btnExportar">Baixar Excel</button>
+  </div>
+</header>
+
+<main>
+  <div id="avisoChave" class="aviso" hidden>
+    <strong>Claude Code não encontrado.</strong> Instale a extensão <em>Claude Code</em> no VS Code, faça login com sua conta do Claude
+    e inicie o servidor de novo.
+  </div>
+
+  <section class="painel">
+    <h2>Adicionar fotos</h2>
+    <div id="zona">Arraste as fotos aqui ou <u>clique para escolher</u></div>
+    <input id="arquivos" type="file" accept="image/*" multiple hidden>
+    <div id="previas"></div>
+    <div class="linha">
+      <input id="nomeLote" type="text" placeholder="Nome do lote (ex.: Lote 12)">
+      <label><input id="cadaFoto" type="checkbox"> Cada foto é um lote diferente</label>
+      <label><input id="autoDescrever" type="checkbox" checked> Descrever ao adicionar</label>
+      <button id="btnAdicionar" class="primario" disabled>Adicionar</button>
+    </div>
+  </section>
+
+  <div class="barra">
+    <h2 id="titLotes">Lotes</h2>
+    <input id="filtro" type="search" placeholder="Filtrar…">
+  </div>
+  <div id="lista"></div>
+</main>
+
+<div id="zoom"><img alt=""></div>
+<div id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let lotes = [];
+let selecionados = [];
+const estado = {}; // nome -> 'trab' | 'erro:<msg>'
+
+async function api(url, opcoes = {}) {
+  const r = await fetch(url, opcoes);
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(dados.erro || `Erro ${r.status}`);
+  return dados;
+}
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._t); t._t = setTimeout(() => (t.style.display = "none"), 2500);
+}
+const urlLote = (nome) => "/api/lotes/" + encodeURIComponent(nome);
+
+// ---------- Status ----------
+async function carregarStatus() {
+  try {
+    const s = await api("/api/status");
+    const modo = s.modo === "conta" ? "usando sua conta do Claude" : s.modo === "api" ? "usando chave da API" : "sem acesso ao Claude";
+    $("#status").textContent = `${s.exemplos} descrições de exemplo carregadas · ${modo}`;
+    $("#avisoChave").hidden = Boolean(s.modo);
+  } catch (e) { $("#status").textContent = "servidor indisponível"; }
+}
+
+// ---------- Lista ----------
+async function carregarLotes() {
+  lotes = await api("/api/lotes");
+  desenhar();
+}
+
+function desenhar() {
+  const f = $("#filtro").value.toLowerCase();
+  const visiveis = lotes.filter((l) => !f || l.nome.toLowerCase().includes(f) || l.descricao.toLowerCase().includes(f));
+  const feitos = lotes.filter((l) => l.descricao).length;
+  $("#titLotes").textContent = `Lotes (${feitos} de ${lotes.length} descritos)`;
+  const lista = $("#lista");
+  if (!lotes.length) { lista.innerHTML = '<div class="vazio">Nenhum lote ainda. Adicione fotos acima.</div>'; return; }
+  lista.innerHTML = "";
+  for (const l of visiveis) lista.appendChild(cartao(l));
+}
+
+function cartao(l) {
+  const el = document.createElement("div");
+  el.className = "lote";
+  const st = estado[l.nome] || "";
+  const selo = st === "trab" ? ['trab', 'descrevendo…'] : st.startsWith("erro") ? ['erro', 'erro'] : l.descricao ? ['feito', 'descrito'] : ['', 'pendente'];
+
+  const fotos = document.createElement("div");
+  fotos.className = "fotos";
+  for (const src of l.fotos) {
+    const img = document.createElement("img");
+    img.src = src; img.loading = "lazy"; img.alt = l.nome;
+    img.onclick = () => { $("#zoom img").src = src; $("#zoom").style.display = "flex"; };
+    fotos.appendChild(img);
+  }
+
+  const corpo = document.createElement("div");
+  corpo.innerHTML = `
+    <div class="cab"><strong></strong><span class="selo ${selo[0]}">${selo[1]}</span>
+      <span style="color:var(--suave);font-size:13px">${l.fotos.length} foto${l.fotos.length > 1 ? "s" : ""}</span></div>
+    <textarea placeholder="A descrição aparecerá aqui. Você pode editar à vontade."></textarea>
+    <div class="botoes">
+      <button class="primario b-desc">${l.descricao ? "Refazer" : "Descrever"}</button>
+      <button class="b-salvar">Salvar edição</button>
+      <button class="b-copiar">Copiar</button>
+      <button class="perigo b-excluir" style="margin-left:auto">Excluir</button>
+      <span class="salvo"></span>
+    </div>
+    <div class="msgerro"></div>`;
+  corpo.querySelector("strong").textContent = l.nome;
+  const ta = corpo.querySelector("textarea");
+  ta.value = l.rascunho ?? l.descricao;
+  ta.oninput = () => (l.rascunho = ta.value);
+  if (st.startsWith("erro:")) corpo.querySelector(".msgerro").textContent = st.slice(5);
+
+  const btnDesc = corpo.querySelector(".b-desc");
+  btnDesc.disabled = st === "trab";
+  btnDesc.onclick = () => {
+    if (ta.value.trim() && ta.value !== l.descricao && !confirm("Refazer vai substituir o texto atual. Continuar?")) return;
+    descreverLote(l.nome);
+  };
+  corpo.querySelector(".b-salvar").onclick = async () => {
+    try {
+      await api(urlLote(l.nome), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ descricao: ta.value }) });
+      l.descricao = ta.value.trim();
+      delete l.rascunho;
+      corpo.querySelector(".salvo").textContent = "salvo ✓";
+      setTimeout(desenhar, 900);
+    } catch (e) { toast(e.message); }
+  };
+  corpo.querySelector(".b-copiar").onclick = async () => {
+    await navigator.clipboard.writeText(ta.value); toast("Copiado");
+  };
+  corpo.querySelector(".b-excluir").onclick = async () => {
+    if (!confirm(`Excluir o lote "${l.nome}" e suas fotos? Isso não pode ser desfeito.`)) return;
+    try { await api(urlLote(l.nome), { method: "DELETE" }); await carregarLotes(); toast("Lote excluído"); }
+    catch (e) { toast(e.message); }
+  };
+
+  el.append(fotos, corpo);
+  return el;
+}
+
+async function descreverLote(nome) {
+  estado[nome] = "trab"; desenhar();
+  try {
+    const r = await api(urlLote(nome) + "/descrever", { method: "POST" });
+    const l = lotes.find((x) => x.nome === nome);
+    if (l) { l.descricao = r.descricao; delete l.rascunho; }
+    delete estado[nome];
+  } catch (e) {
+    estado[nome] = "erro:" + e.message;
+  }
+  desenhar();
+}
+
+async function descreverVarios(nomes) {
+  // 3 por vez para ir mais rápido sem estourar o limite da API
+  const fila = [...nomes];
+  const trabalhador = async () => { while (fila.length) await descreverLote(fila.shift()); };
+  await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+}
+
+// ---------- Envio de fotos ----------
+function escolher(arquivos) {
+  selecionados = [...arquivos].filter((f) => f.type.startsWith("image/") || /\.(heic|tiff?)$/i.test(f.name));
+  const p = $("#previas"); p.innerHTML = "";
+  for (const f of selecionados) {
+    const img = document.createElement("img"); img.src = URL.createObjectURL(f); img.title = f.name; p.appendChild(img);
+  }
+  $("#btnAdicionar").disabled = !selecionados.length;
+  if (!$("#nomeLote").value && selecionados.length) $("#nomeLote").value = sugerirNome();
+}
+function sugerirNome() {
+  let n = lotes.length + 1;
+  while (lotes.some((l) => l.nome === `Lote ${n}`)) n++;
+  return `Lote ${n}`;
+}
+
+async function enviar(nome, arquivos) {
+  const fd = new FormData();
+  fd.append("nome", nome);
+  for (const f of arquivos) fd.append("fotos", f);
+  return api("/api/lotes", { method: "POST", body: fd });
+}
+
+$("#btnAdicionar").onclick = async () => {
+  const btn = $("#btnAdicionar"); btn.disabled = true; btn.textContent = "Enviando…";
+  const criados = [];
+  try {
+    if ($("#cadaFoto").checked) {
+      for (const f of selecionados) criados.push((await enviar(f.name.replace(/\.[^.]+$/, ""), [f])).nome);
+    } else {
+      const nome = $("#nomeLote").value.trim();
+      if (!nome) throw new Error("Dê um nome ao lote.");
+      criados.push((await enviar(nome, selecionados)).nome);
+    }
+    selecionados = []; $("#previas").innerHTML = ""; $("#nomeLote").value = ""; $("#arquivos").value = "";
+    await carregarLotes();
+    toast(`${criados.length} lote(s) adicionado(s)`);
+    if ($("#autoDescrever").checked) descreverVarios(criados);
+  } catch (e) { toast(e.message); }
+  btn.textContent = "Adicionar"; btn.disabled = !selecionados.length;
+};
+
+const zona = $("#zona");
+zona.onclick = () => $("#arquivos").click();
+$("#arquivos").onchange = (e) => escolher(e.target.files);
+zona.ondragover = (e) => { e.preventDefault(); zona.classList.add("sobre"); };
+zona.ondragleave = () => zona.classList.remove("sobre");
+zona.ondrop = (e) => { e.preventDefault(); zona.classList.remove("sobre"); escolher(e.dataTransfer.files); };
+$("#cadaFoto").onchange = (e) => ($("#nomeLote").disabled = e.target.checked);
+
+// ---------- Barra ----------
+$("#filtro").oninput = desenhar;
+$("#btnExportar").onclick = () => (location.href = "/api/exportar");
+$("#btnTodos").onclick = () => {
+  const pend = lotes.filter((l) => !l.descricao && estado[l.nome] !== "trab").map((l) => l.nome);
+  if (!pend.length) return toast("Nenhum lote pendente");
+  descreverVarios(pend);
+};
+$("#zoom").onclick = () => ($("#zoom").style.display = "none");
+document.onkeydown = (e) => { if (e.key === "Escape") $("#zoom").style.display = "none"; };
+
+carregarStatus();
+carregarLotes();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+fotos/
+descricoes.xlsx
+~$*.xlsx
+.env
+*.log
